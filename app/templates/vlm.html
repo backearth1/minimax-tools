@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}图像分析 - MiniMax Tools{% endblock %}
+
+{% block content %}
+<h2>👁️ 图像分析</h2>
+<p>使用 MiniMax 视觉语言模型分析图片内容</p>
+
+<form id="vlmForm" onsubmit="analyzeImage(event)">
+    <div class="form-group">
+        <label for="api_key">API Key *</label>
+        <input type="password" id="api_key" name="api_key" required 
+               placeholder="请输入您的 MiniMax API Key">
+    </div>
+    
+    <div class="form-group">
+        <label for="question">问题 *</label>
+        <input type="text" id="question" name="question" required
+               placeholder="请描述您想了解图片的哪些内容"
+               value="这个图代表的是什么呢">
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px;">
+        <div class="form-group">
+            <label for="image_url">图片URL</label>
+            <input type="url" id="image_url" name="image_url"
+                   placeholder="https://example.com/image.jpg">
+        </div>
+        
+        <div class="form-group">
+            <label for="image_file">或上传图片</label>
+            <input type="file" id="image_file" name="image_file" 
+                   accept="image/*">
+        </div>
+    </div>
+    
+    <p style="font-size: 14px; color: #666; margin-bottom: 20px;">
+        * 请提供图片URL或上传图片文件（二选一）
+    </p>
+    
+    <button type="submit">分析图像</button>
+</form>
+
+<div class="loading">
+    <div class="spinner"></div>
+    <p>正在分析图像，请稍候...</p>
+</div>
+
+<div id="result" style="display: none;"></div>
+
+<script>
+async function analyzeImage(event) {
+    event.preventDefault();
+    showLoading();
+    
+    const formData = new FormData(event.target);
+    const imageUrl = formData.get('image_url');
+    const imageFile = formData.get('image_file');
+    
+    // 验证输入
+    if (!imageUrl && (!imageFile || imageFile.size === 0)) {
+        showResult('请提供图片URL或上传图片文件', true);
+        hideLoading();
+        return;
+    }
+    
+    try {
+        const response = await fetch('/vlm/analyze', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result';
+            resultDiv.innerHTML = `
+                <p style="color: green; font-weight: bold;">✅ 图像分析完成！</p>
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 4px; margin-top: 10px;">
+                    <strong>分析结果：</strong>
+                    <p style="margin-top: 8px; line-height: 1.6;">${result.response}</p>
+                </div>
+                ${result.usage ? `<p><small>使用情况: ${JSON.stringify(result.usage)}</small></p>` : ''}
+                ${result.trace_id ? `<p><small>追踪ID: ${result.trace_id}</small></p>` : ''}
+            `;
+            resultDiv.style.display = 'block';
+        } else {
+            showResult(`错误: ${result.detail}`, true);
+        }
+    } catch (error) {
+        showResult(`网络错误: ${error.message}`, true);
+    } finally {
+        hideLoading();
+    }
+}
+
+// 当选择文件时清空URL，反之亦然
+document.getElementById('image_file').addEventListener('change', function() {
+    if (this.files.length > 0) {
+        document.getElementById('image_url').value = '';
+    }
+});
+
+document.getElementById('image_url').addEventListener('input', function() {
+    if (this.value) {
+        document.getElementById('image_file').value = '';
+    }
+});
+</script>
+{% endblock %}

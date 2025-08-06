@@ -1,0 +1,25 @@
+services:
+  minimax-tools:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    ports:
+      - "5213:5213"
+    volumes:
+      - ./tmp:/app/tmp
+      - ./data:/app/data
+    environment:
+      - PYTHONPATH=/app
+      - PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5213/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+volumes:
+  tmp:
+  data:

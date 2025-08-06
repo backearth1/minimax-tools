@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}语音设计 - MiniMax Tools{% endblock %}
+
+{% block content %}
+<h2>🔊 语音设计</h2>
+<p>根据描述设计个性化语音，打造独特的语音风格</p>
+
+<form id="voiceDesignForm" onsubmit="designVoice(event)">
+    <div class="form-group">
+        <label for="api_key">API Key *</label>
+        <input type="password" id="api_key" name="api_key" required 
+               placeholder="请输入您的 MiniMax API Key">
+    </div>
+    
+    <div class="form-group">
+        <label for="prompt">语音风格描述 *</label>
+        <textarea id="prompt" name="prompt" required
+                  placeholder="详细描述您想要的语音特征，如音色、语速、情感等">讲述悬疑故事的播音员，声音低沉富有磁性，语速时快时慢，营造紧张神秘的氛围。</textarea>
+    </div>
+    
+    <div class="form-group">
+        <label for="preview_text">预览文本 *</label>
+        <textarea id="preview_text" name="preview_text" required
+                  placeholder="用于预览语音效果的文本内容">夜深了，古屋里只有他一人。窗外传来若有若无的脚步声，他屏住呼吸，慢慢地，慢慢地，走向那扇吱呀作响的门……</textarea>
+    </div>
+    
+    <button type="submit">设计语音</button>
+</form>
+
+<div class="loading">
+    <div class="spinner"></div>
+    <p>正在设计语音，请稍候...</p>
+</div>
+
+<div id="result" style="display: none;"></div>
+
+<script>
+async function designVoice(event) {
+    event.preventDefault();
+    showLoading();
+    
+    const formData = new FormData(event.target);
+    
+    try {
+        const response = await fetch('/voice-design/design', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'result';
+            resultDiv.innerHTML = `
+                <p style="color: green; font-weight: bold;">✅ 语音设计完成！</p>
+                
+                ${result.voice_id ? `
+                <div style="background: #e7f3ff; padding: 12px; border-radius: 6px; margin: 15px 0; border-left: 4px solid #007bff;">
+                    <p style="margin: 0; font-weight: bold; color: #007bff;">🎤 Voice ID</p>
+                    <p style="margin: 5px 0 0 0; font-family: monospace; font-size: 14px; background: white; padding: 8px; border-radius: 4px;">${result.voice_id}</p>
+                </div>
+                ` : ''}
+                
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                    <p style="margin-bottom: 10px;"><strong>🔊 试听预览：</strong></p>
+                    <audio controls style="width: 100%; margin-bottom: 10px;">
+                        <source src="${result.stream_url}" type="audio/mpeg">
+                        您的浏览器不支持音频播放。
+                    </audio>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <a href="${result.file_url}" download style="color: #007bff; text-decoration: none; background: #e9ecef; padding: 8px 16px; border-radius: 4px; font-size: 14px;">
+                            📥 下载音频文件
+                        </a>
+                        <span style="color: #6c757d; font-size: 12px;">文件将在1小时后自动删除</span>
+                    </div>
+                </div>
+                
+                ${result.base_resp && result.base_resp.status_code === 0 ? `
+                <div style="background: #d4edda; padding: 10px; border-radius: 4px; margin: 10px 0; border: 1px solid #c3e6cb;">
+                    <p style="margin: 0; color: #155724; font-size: 14px;">
+                        ✅ API状态: ${result.base_resp.status_msg || 'success'}
+                    </p>
+                </div>
+                ` : ''}
+                
+                ${result.trace_id ? `<p style="font-size: 12px; color: #6c757d;">追踪ID: ${result.trace_id}</p>` : ''}
+                
+                <p style="margin-top: 15px; color: #666; font-size: 14px;">
+                    💡 语音设计完成，您可以使用生成的 Voice ID 进行语音合成
+                </p>
+            `;
+            resultDiv.style.display = 'block';
+        } else {
+            showResult(`错误: ${result.detail}`, true);
+        }
+    } catch (error) {
+        showResult(`网络错误: ${error.message}`, true);
+    } finally {
+        hideLoading();
+    }
+}
+</script>
+{% endblock %}

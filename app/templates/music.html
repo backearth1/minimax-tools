@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}音乐生成 - MiniMax Tools{% endblock %}
+
+{% block content %}
+<h2>🎵 音乐生成</h2>
+<p>使用 MiniMax API 根据提示词和歌词生成音乐</p>
+
+<form id="musicForm" onsubmit="generateMusic(event)">
+    <div class="form-group">
+        <label for="api_key">API Key *</label>
+        <input type="password" id="api_key" name="api_key" required 
+               placeholder="请输入您的 MiniMax API Key">
+    </div>
+    
+    <div class="form-group">
+        <label for="prompt">音乐风格描述 *</label>
+        <input type="text" id="prompt" name="prompt" required
+               placeholder="例如：独立民谣,忧郁,内省,渴望,独自漫步,咖啡馆"
+               value="独立民谣,忧郁,内省,渴望,独自漫步,咖啡馆">
+    </div>
+    
+    <div class="form-group">
+        <label for="lyrics">歌词 *</label>
+        <textarea id="lyrics" name="lyrics" required 
+                  placeholder="请输入歌词，支持 [verse]、[chorus] 等标记">[verse]
+街灯微亮晚风轻抚
+影子拉长独自漫步
+旧外套裹着深深忧郁
+不知去向渴望何处
+[chorus]
+推开木门香气弥漫
+熟悉的角落陌生人看</textarea>
+    </div>
+    
+    <button type="submit">生成音乐</button>
+</form>
+
+<div class="loading">
+    <div class="spinner"></div>
+    <p>正在生成音乐，请稍候...</p>
+</div>
+
+<div id="result" style="display: none;"></div>
+
+<script>
+async function generateMusic(event) {
+    event.preventDefault();
+    showLoading();
+    
+    const formData = new FormData(event.target);
+    
+    try {
+        const response = await fetch('/music/generate', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (response.ok) {
+            showResult(`音乐生成成功！`, false);
+            
+            // 显示播放器和下载链接
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <p style="color: green; font-weight: bold;">✅ 音乐生成成功！</p>
+                
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin: 15px 0;">
+                    <p style="margin-bottom: 10px;"><strong>🎵 在线播放：</strong></p>
+                    <audio controls style="width: 100%; margin-bottom: 10px;">
+                        <source src="${result.stream_url}" type="audio/mpeg">
+                        您的浏览器不支持音频播放。
+                    </audio>
+                    
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <a href="${result.file_url}" download style="color: #007bff; text-decoration: none; background: #e9ecef; padding: 8px 16px; border-radius: 4px; font-size: 14px;">
+                            📥 下载音乐文件
+                        </a>
+                        <span style="color: #6c757d; font-size: 12px;">文件将在1小时后自动删除</span>
+                    </div>
+                </div>
+                
+                ${result.trace_id ? `<p style="font-size: 12px; color: #6c757d;">追踪ID: ${result.trace_id}</p>` : ''}
+            `;
+        } else {
+            showResult(`错误: ${result.detail}`, true);
+        }
+    } catch (error) {
+        showResult(`网络错误: ${error.message}`, true);
+    } finally {
+        hideLoading();
+    }
+}
+</script>
+{% endblock %}
